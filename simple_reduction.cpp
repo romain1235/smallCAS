@@ -121,6 +121,9 @@ Tree * Tree::simpleReduction(TreeStack *stack){
             while (nChildren>0) {
                 uint32_t childMark = stack->size;
                 Tree * newChild = child->simpleReduction(stack);
+                if (newChild->type()==Type::Undef){
+                    return stack->keepOnly(mark, stack->pushNode(Type::Undef));
+                }
                 child = child->nextTree();
                 nChildren--;
                 if (newChild->type()==type()){
@@ -136,6 +139,14 @@ Tree * Tree::simpleReduction(TreeStack *stack){
                         }
                     }else{
                         if (newChild->type()==Type::PosSmallInt && newChild->asSmallInt()->value==0){
+                            while (nChildren>0){
+                                Tree * newChild = child->simpleReduction(stack);
+                                if (newChild->type()==Type::Undef){
+                                    return stack->keepOnly(mark, stack->pushNode(Type::Undef));
+                                }
+                                child = child->nextTree();
+                                nChildren--;
+                            }
                             stack->trimTo(mark);
                             return stack->pushSmallInt(0, false);
                         }else if(newChild->type()==Type::PosSmallInt && newChild->asSmallInt()->value==1){
@@ -358,6 +369,9 @@ Tree * Tree::simpleReduction(TreeStack *stack){
             Tree * pow = stack->pushNode(Type::Pow);
             base = base->simpleReduction(stack);
             exp = exp->simpleReduction(stack);
+            if (base->type()==Type::Undef || exp->type()==Type::Undef){
+                return stack->keepOnly(mark, stack->pushNode(Type::Undef));
+            }
             if (base->type()==Type::PosSmallInt && base->asSmallInt()->value == 1){
                 return stack->keepOnly(mark, stack->pushSmallInt(1, false));
             }
