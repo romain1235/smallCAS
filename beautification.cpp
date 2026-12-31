@@ -120,7 +120,10 @@ Tree * Tree::beautify(TreeStack * stack){
                 }else{
                     stack->pushNode(Type::Pow);
                     base->beautify(stack);
-                    stack->pushTree(exp)->block()[0] &= 0b11111110;
+                    uint32_t expMark = stack->size;
+                    exp = stack->pushTree(exp);
+                    exp->block()[0] &= 0b11111110;
+                    stack->keepOnly(expMark, exp->beautify(stack));
                 }
             }else{
                 result = stack->pushNode(Type::Pow);
