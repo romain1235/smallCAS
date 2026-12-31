@@ -6,6 +6,7 @@
 #include "k_tree.hpp"
 #include "rational.hpp"
 #include "checkpoint.hpp"
+#include "type.hpp"
 #include <csetjmp>
 #include <cstdint>
 #include <cstring>
@@ -360,17 +361,22 @@ Tree * Tree::simpleReduction(TreeStack *stack){
             if (base->type()==Type::PosSmallInt && base->asSmallInt()->value == 1){
                 return stack->keepOnly(mark, stack->pushSmallInt(1, false));
             }
+            if (base->type()==Type::PosSmallInt && base->asSmallInt()->value==0 && exp->isNumber()){
+                if (Rational(exp).neg){
+                    return stack->keepOnly(mark, stack->pushNode(Type::Undef));
+                }
+                if (exp->type() == Type::PosSmallInt && exp->asSmallInt()->value == 0){
+                    return stack->keepOnly(mark, stack->pushNode(Type::Undef));
+                }
+                if (!Rational(exp).neg ){
+                    return stack->keepOnly(mark, stack->pushSmallInt(0, false));
+                }
+            }
             if (exp->isInteger()){
                 if (exp->type() == Type::PosSmallInt && exp->asSmallInt()->value == 0){
-                    if (base->type()==Type::PosSmallInt && base->asSmallInt()->value == 0){
-                        return stack->keepOnly(mark, stack->pushNode(Type::Undef));
-                    }
                     return stack->keepOnly(mark, stack->pushSmallInt(1, false));
                 }else if (exp->type() == Type::PosSmallInt && exp->asSmallInt()->value == 1){
                     return stack->keepOnly(mark, base);
-                }
-                if (base->type()==Type::PosSmallInt && base->asSmallInt()->value==0 && Integer(exp).neg){
-                    return stack->keepOnly(mark, stack->pushNode(Type::Undef));
                 }
                 if (base->isNumber()){
                     Checkpoint checkpoint(stack);
@@ -381,6 +387,26 @@ Tree * Tree::simpleReduction(TreeStack *stack){
                             Checkpoint::raise(Checkpoint::error);
                         }
                     }
+                }
+                if (base->type()==Type::Pow){
+                    base = base->nextNode();
+                    pow = stack->pushNode(Type::Pow);
+                    stack->pushTree(base);
+                    stack->pushNAry(Type::Mul, 2);
+                    stack->pushTree(base->nextTree());
+                    stack->pushTree(exp);
+                    return stack->keepOnly(mark, pow->simpleReduction(stack));
+                }
+                if (base->type()==Type::Mul){
+                    Tree * mul = stack->pushNAry(Type::Mul, base->numberOfChildren());
+                    Tree * child = base->nextNode();
+                    for (uint8_t i = 0; i<base->numberOfChildren(); i++){
+                        stack->pushNode(Type::Pow);
+                        stack->pushTree(child);
+                        stack->pushTree(exp);
+                        child = child->nextTree();
+                    }
+                    return stack->keepOnly(mark, mul->simpleReduction(stack));
                 }
             }
             return pow;
