@@ -234,7 +234,7 @@ Tree * Tree::simpleReduction(TreeStack *stack){
                     Tree * aExp = aType==Type::Pow?aBase->nextTree():KSmallInt<1>;
                     Tree * bBase = bType==Type::Pow?child->nextNode():child;
                     Tree * bExp = bType==Type::Pow?bBase->nextTree():KSmallInt<1>;
-                    if (aBase->isIdenticalTo(bBase)){
+                    if (aBase->isIdenticalTo(bBase) && aExp->isInteger() && bExp->isInteger()){
                         Tree * newChild = stack->pushNode(Type::Pow);
                         stack->pushTree(aBase);
                         Tree * exp = stack->pushNAry(Type::Add, 2);
@@ -402,7 +402,7 @@ Tree * Tree::simpleReduction(TreeStack *stack){
                         }
                     }
                 }
-                if (base->type()==Type::Pow){
+                if (base->type()==Type::Pow && base->nextNode()->nextTree()->isInteger()){
                     base = base->nextNode();
                     pow = stack->pushNode(Type::Pow);
                     stack->pushTree(base);
